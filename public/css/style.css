@@ -472,3 +472,14 @@ a.cs-card:hover{ transform:translateY(-3px); box-shadow:0 14px 30px -18px rgba(2
 
 /* A long hero heading gets a little less size and the full column width */
 .hero h1.is-long{ font-size:clamp(28px, 4.3vw, 44px); max-width:none; }
+
+/* ---------- Company profile photo on desktop and tablet ----------
+   The photo keeps its own shape (nothing cut off on the sides) instead of being forced into a
+   tall portrait box, and sits level with the list. On phones and narrow tablets the layout
+   above is unchanged. */
+@media (min-width: 901px){
+  .about-grid{ align-items:center; }
+  .about-figure.has-photo{ aspect-ratio:auto; background:none; }
+  .about-figure.has-photo img{ display:block; width:100%; height:auto; max-height:600px; object-fit:cover; }
+  .about-figure.is-empty{ aspect-ratio:4/3; }
+}

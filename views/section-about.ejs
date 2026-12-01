@@ -9,7 +9,7 @@
     </div>
 
     <div class="about-grid">
-      <div class="about-figure">
+      <div class="about-figure <%= content.about_image.en ? 'has-photo' : 'is-empty' %>">
         <% if (content.about_image.en) { %>
           <img src="<%= content.about_image.en %>" alt="<%= lang === 'am' ? (content.about_title.am || content.about_title.en) : content.about_title.en %>" loading="lazy" decoding="async">
         <% } else { %>
