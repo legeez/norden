@@ -64,6 +64,7 @@ const LOCALS_KEYS = {
   'partials/_productcard': ['lang', 'prefix', 'p'],
   'admin/_seo_fields': ['item'],
   'admin/_dnd': [],
+  'admin/product-categories': ['rows', 'ready', 'defaults', 'counts', 'saved'],
   'admin/pages': ['pages', 'system', 'ready', 'saved'],
   'admin/_section_form': ['s', 'def'],
   'admin/page-builder': ['slug', 'isHome', 'isSystem', 'pageRow', 'sections', 'builtin', 'kinds', 'editable', 'available', 'ready', 'saved', 'editing'],

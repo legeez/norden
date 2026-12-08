@@ -5,7 +5,7 @@ const store = require('../lib/store');
 const { uploadImage } = require('../lib/upload');
 const files = require('../lib/files');
 const seo = require('../lib/seo');
-const { CATEGORIES } = require('../lib/catalog');
+const catalog = require('../lib/catalog');
 const { requireAdmin } = require('../lib/auth');
 const { render } = require('../lib/render');
 const calls = require('../lib/calls');
@@ -243,9 +243,9 @@ function checkProductFile(f) {
   return `That file type is not allowed. Use Excel, Word, PDF or ZIP. (Received name: "${f.originalname || 'none'}", type: "${f.mimetype || 'none'}")`;
 }
 
-function productFields(body) {
+function productFields(body, cats) {
   return {
-    category: CATEGORIES.some(c => c.key === body.category) ? body.category : 'other',
+    category: (cats || catalog.CATEGORIES).some(c => c.key === body.category) ? body.category : 'other',
     title_en: (body.title_en || '').trim(), title_am: (body.title_am || '').trim(),
     desc_en: (body.desc_en || '').trim(), desc_am: (body.desc_am || '').trim(),
     price: Number(body.price) || 0,
@@ -260,7 +260,7 @@ router.get('/products', async (req, res, next) => {
     let setupNeeded = false;
     try { products = await store.listProducts(); } catch (e) { setupNeeded = true; }
     const storage = await files.checkBucket();
-    res.send(render('admin/products', { products, categories: CATEGORIES, setupNeeded, storage, error: req.query.error || '', saved: req.query.saved === '1' }));
+    res.send(render('admin/products', { products, categories: await catalog.loadCategories(), setupNeeded, storage, error: req.query.error || '', saved: req.query.saved === '1' }));
   } catch (err) { next(err); }
 });
 
@@ -268,7 +268,7 @@ router.post('/products', (req, res, next) => {
   productUpload(req, res, async (uploadErr) => {
     try {
       if (uploadErr) return res.redirect('/admin/products?error=' + encodeURIComponent(explainError(uploadErr)));
-      const f = productFields(req.body);
+      const f = productFields(req.body, await catalog.loadCategories());
       if (!f.title_en) return res.redirect('/admin/products?error=' + encodeURIComponent('Please enter an English title.'));
       const upFile = req.files && req.files.product_file && req.files.product_file[0];
       if (!upFile) return res.redirect('/admin/products?error=' + encodeURIComponent('Please choose the file customers will download.'));
@@ -297,7 +297,7 @@ router.post('/products/:id/update', (req, res, next) => {
       const current = await store.getProduct(id);
       if (!current) return res.redirect('/admin/products');
       const fields = {
-        ...productFields(req.body),
+        ...productFields(req.body, await catalog.loadCategories()),
         slug: seo.slugify(req.body.slug) || current.slug,
         order: Number(req.body.order) || undefined,
         active: req.body.active === 'on'
@@ -411,6 +411,35 @@ router.post('/payments/test', async (req, res, next) => {
 
 router.post('/payments/remove', async (req, res, next) => {
   try { await chapa.removeSecretKey(); res.redirect('/admin/payments?saved=1'); } catch (err) { next(err); }
+});
+
+// ---------- Product categories ----------
+router.get('/product-categories', async (req, res, next) => {
+  try {
+    const r = await catalog.listForAdmin();
+    const products = await store.listProductsSafe().catch(() => []);
+    const counts = {};
+    products.forEach(p => { counts[p.category] = (counts[p.category] || 0) + 1; });
+    res.send(render('admin/product-categories', { rows: r.rows, ready: r.ready, defaults: catalog.CATEGORIES, counts, saved: req.query.saved === '1' }));
+  } catch (err) { next(err); }
+});
+router.post('/product-categories/seed', async (req, res, next) => {
+  try { await catalog.seedDefaults(); res.redirect('/admin/product-categories?saved=1'); } catch (err) { next(err); }
+});
+router.post('/product-categories/reorder', async (req, res, next) => {
+  try { await catalog.reorder(idList(req.body)); res.json({ ok: true, message: 'Order saved' }); } catch (err) { next(err); }
+});
+router.post('/product-categories', async (req, res, next) => {
+  try {
+    if (String(req.body.name_en || '').trim()) await catalog.add(req.body);
+    res.redirect('/admin/product-categories?saved=1');
+  } catch (err) { next(err); }
+});
+router.post('/product-categories/:id/update', async (req, res, next) => {
+  try { await catalog.update(Number(req.params.id), req.body); res.redirect('/admin/product-categories?saved=1'); } catch (err) { next(err); }
+});
+router.post('/product-categories/:id/delete', async (req, res, next) => {
+  try { await catalog.remove(Number(req.params.id)); res.redirect('/admin/product-categories?saved=1'); } catch (err) { next(err); }
 });
 
 // ---------- Menus ----------

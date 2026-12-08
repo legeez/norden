@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Product Categories — Norden Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+<div class="admin-shell">
+  <%- include('_sidebar', { active: 'product-categories' }) %>
+  <div class="admin-main">
+    <h1>Product Categories</h1>
+    <p class="admin-sub">The groups your templates and files are sorted into on the Templates page (for example BOQ Templates or Agreements &amp; Contracts). Add your own, rename them and drag them into the order you want. Choose a category for each file in <a href="/admin/products" style="text-decoration:underline;">Products &amp; Files</a>.</p>
+
+    <% if (!ready) { %><div class="error">The categories table does not exist yet. Run <code>migrations/006_product_categories.sql</code> in the Supabase SQL Editor. Until then your website keeps its four built-in categories.</div><% } %>
+    <% if (saved) { %><div class="notice">Saved.</div><% } %>
+
+    <% if (ready && !rows.length) { %>
+    <div class="card">
+      <h2>Your categories</h2>
+      <p class="hint" style="margin-top:-6px;">These four built-in categories are in use. Press the button to edit them and add your own.</p>
+      <ul class="plain-list"><% defaults.forEach(function(c){ %><li><strong><%= c.en %></strong> <span class="hint" style="margin:0;"><%= c.blurb_en %></span></li><% }) %></ul>
+      <form method="POST" action="/admin/product-categories/seed"><button type="submit" class="btn btn-primary">Edit these categories</button></form>
+    </div>
+    <% } %>
+
+    <% if (rows.length) { %>
+    <div class="card">
+      <h2>Your categories</h2>
+      <p class="hint" style="margin-top:-6px;">Drag a row by its handle (or use the arrows) to change the order. A category with no files is hidden on the Templates page.</p>
+      <ul class="sortable menu-list" data-url="/admin/product-categories/reorder">
+        <% rows.forEach(function(c){ %>
+        <li class="menu-row" data-id="<%= c.id %>">
+          <form method="POST" action="/admin/product-categories/<%= c.id %>/update">
+            <div class="row-top">
+              <span class="handle" title="Drag to move">&#10303;</span>
+              <button type="button" class="mv" data-move="up" title="Move up" aria-label="Move up">&#9650;</button>
+              <button type="button" class="mv" data-move="down" title="Move down" aria-label="Move down">&#9660;</button>
+              <input type="text" name="name_en" value="<%= c.name_en %>" placeholder="Name (English)" required>
+              <input type="text" name="name_am" value="<%= c.name_am %>" placeholder="Name (Amharic)">
+              <span class="badge badge-pending"><%= counts[c.key] || 0 %> file<%= (counts[c.key] || 0) === 1 ? '' : 's' %></span>
+            </div>
+            <div class="row-top">
+              <input type="text" name="blurb_en" value="<%= c.blurb_en %>" placeholder="Short description (English)">
+              <input type="text" name="blurb_am" value="<%= c.blurb_am %>" placeholder="Short description (Amharic)">
+            </div>
+            <div class="row-bottom">
+              <button type="submit" class="btn btn-primary">Save</button>
+              <% if (c.key !== 'other') { %>
+              <button type="submit" class="btn btn-danger" formaction="/admin/product-categories/<%= c.id %>/delete" formnovalidate onclick="return confirm('Delete this category? Its files move to Other Documents.');">Delete</button>
+              <% } else { %><span class="hint" style="margin:0;">This category catches files without a category, so it stays.</span><% } %>
+            </div>
+          </form>
+        </li>
+        <% }) %>
+      </ul>
+    </div>
+    <% } %>
+
+    <% if (ready && rows.length) { %>
+    <div class="card">
+      <h2>Add a category</h2>
+      <form method="POST" action="/admin/product-categories">
+        <div class="lang-col">
+          <div><label>Name (English)</label><input type="text" name="name_en" required placeholder="e.g. Tender Documents"></div>
+          <div><label>Name (Amharic)</label><input type="text" name="name_am"></div>
+        </div>
+        <div class="lang-col">
+          <div><label>Short description (English)</label><input type="text" name="blurb_en" placeholder="One line shown under the category name"></div>
+          <div><label>Short description (Amharic)</label><input type="text" name="blurb_am"></div>
+        </div>
+        <button type="submit" class="btn btn-primary">Add category</button>
+      </form>
+    </div>
+    <% } %>
+  </div>
+</div>
+<%- include('_dnd') %>
+</body>
+</html>

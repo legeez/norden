@@ -36,7 +36,7 @@
         <%- include('_seo_fields', { item: p }) %>
         <div class="row2">
           <div>
-            <label>Category</label>
+            <label>Category <a href="/admin/product-categories" style="text-transform:none;letter-spacing:0;font-weight:500;text-decoration:underline;">&middot; add or edit categories</a></label>
             <select name="category">
               <% categories.forEach(function(c){ %><option value="<%= c.key %>" <%= p.category === c.key ? 'selected' : '' %>><%= c.en %></option><% }) %>
             </select>
@@ -90,7 +90,7 @@
         <%- include('_seo_fields', { item: {} }) %>
         <div class="row2">
           <div>
-            <label>Category</label>
+            <label>Category <a href="/admin/product-categories" style="text-transform:none;letter-spacing:0;font-weight:500;text-decoration:underline;">&middot; add or edit categories</a></label>
             <select name="category">
               <% categories.forEach(function(c){ %><option value="<%= c.key %>"><%= c.en %></option><% }) %>
             </select>

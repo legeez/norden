@@ -1,7 +1,7 @@
 const express = require('express');
 const store = require('../lib/store');
 const seo = require('../lib/seo');
-const { CATEGORIES, category } = require('../lib/catalog');
+const catalog = require('../lib/catalog');
 const { render } = require('../lib/render');
 const calls = require('../lib/calls');
 const builder = require('../lib/pages');
@@ -13,8 +13,9 @@ function titleOf(row, lang) { return (lang === 'am' && row.title_am) ? row.title
 function descOf(row, lang) { return (lang === 'am' && row.desc_am) ? row.desc_am : row.desc_en; }
 
 // Adds the readable category names the product cards print.
-function decorate(products) {
-  return products.map(p => { const c = category(p.category); return { ...p, cat_en: c.en, cat_am: c.am }; });
+function decorate(products, cats) {
+  const list = cats || catalog.CATEGORIES;
+  return products.map(p => { const c = catalog.categoryOf(list, p.category); return { ...p, cat_en: c.en, cat_am: c.am }; });
 }
 
 function withSlugs(services) {
@@ -51,7 +52,7 @@ function languageRouter(lang) {
   // Everything the built-in sections need. The home page and the pages you build in
   // Admin -> Pages are made from the same sections, so they share one loader.
   async function builderData() {
-    const [content, services, aboutFeatures, whyUs, process, gallery, products, callSettings, callCats] = await Promise.all([
+    const [content, services, aboutFeatures, whyUs, process, gallery, products, callSettings, callCats, categories] = await Promise.all([
       store.getContent(),
       store.listServices({ activeOnly: true }),
       store.listBlocks('about_features'),
@@ -60,16 +61,17 @@ function languageRouter(lang) {
       store.listGallery(),
       store.listProductsSafe({ activeOnly: true }),
       calls.getSettingsSafe(),
-      calls.listCategoriesSafe({ activeOnly: true })
+      calls.listCategoriesSafe({ activeOnly: true }),
+      catalog.loadCategories()
     ]);
-    return { content, services, aboutFeatures, whyUs, process, gallery, products, callSettings, callCats };
+    return { content, services, aboutFeatures, whyUs, process, gallery, products, callSettings, callCats, categories };
   }
 
   // ---------- Home ----------
   router.get('/', async (req, res, next) => {
     try {
       const [data, sectionRows] = await Promise.all([builderData(), builder.publicSections('home')]);
-      const { content, services, aboutFeatures, whyUs, process, gallery, products, callSettings, callCats } = data;
+      const { content, services, aboutFeatures, whyUs, process, gallery, products, callSettings, callCats, categories } = data;
       const ctx = pageContext(req, lang, '/');
       const name = pick(content.company_name, lang);
       const title = pick(content.seo_title, lang) ||
@@ -89,7 +91,7 @@ function languageRouter(lang) {
       res.set('Cache-Control', 'public, max-age=120');
       res.send(render('index', {
         ...ctx, content, services: withSlugs(services), aboutFeatures, whyUs, process, gallery,
-        products: decorate(products.slice(0, 6)), categories: CATEGORIES, seo: page,
+        products: decorate(products.slice(0, 6), categories), categories, seo: page,
         callInfo: calls.homeSummary(callSettings.s, callSettings.ready, callCats),
         sections: builder.decorate(sectionRows, lang)
       }));
@@ -104,7 +106,7 @@ function languageRouter(lang) {
       const [data, pageRow, sectionRows] = await Promise.all([
         builderData(), system ? builder.getPageOrSystem(slug) : builder.getPage(slug).catch(() => null), builder.publicSections(slug)
       ]);
-      const { content, services, aboutFeatures, whyUs, process, gallery, products, callSettings, callCats } = data;
+      const { content, services, aboutFeatures, whyUs, process, gallery, products, callSettings, callCats, categories } = data;
       if (!pageRow || !pageRow.active) return notFound(req, res, lang, content);
       const path = (system ? '/' : '/p/') + pageRow.slug;
       const ctx = pageContext(req, lang, path);
@@ -123,7 +125,7 @@ function languageRouter(lang) {
       res.set('Cache-Control', 'public, max-age=120');
       res.send(render('page', {
         ...ctx, content, services: withSlugs(services), aboutFeatures, whyUs, process, gallery,
-        products: decorate(products.slice(0, 6)), categories: CATEGORIES, seo: page, page: pageRow,
+        products: decorate(products.slice(0, 6), categories), categories, seo: page, page: pageRow,
         callInfo: calls.homeSummary(callSettings.s, callSettings.ready, callCats),
         sections: builder.decorate(sectionRows, lang)
       }));
@@ -138,6 +140,7 @@ function languageRouter(lang) {
       const [content, products, services] = await Promise.all([
         store.getContent(), store.listProductsSafe({ activeOnly: true }), store.listServices({ activeOnly: true })
       ]);
+      const categories = await catalog.loadCategories();
       const ctx = pageContext(req, lang, '/products');
       const name = pick(content.company_name, lang);
       const title = isAm ? `የBOQ፣ የወጪ ትንተና እና ስምምነት ቅጾች ያውርዱ | ${name}`
@@ -145,8 +148,8 @@ function languageRouter(lang) {
       const description = isAm
         ? 'ለኢትዮጵያ ግንባታ የተዘጋጁ የExcel የመጠን ዝርዝር (BOQ)፣ የወጪ ትንተና ሉሆች እና የWord የግንባታ ስምምነቶች። ከከፈሉ በኋላ ወዲያውኑ ያውርዱ።'
         : 'Excel BOQ templates, cost breakdown and unit rate sheets, and editable Word construction agreements made for Ethiopian projects. Pay securely with Chapa and download instantly.';
-      const groups = CATEGORIES
-        .map(c => ({ ...c, items: decorate(products.filter(p => category(p.category).key === c.key)) }))
+      const groups = categories
+        .map(c => ({ ...c, items: decorate(products.filter(p => catalog.categoryOf(categories, p.category).key === c.key), categories) }))
         .filter(g => g.items.length);
       const crumbs = [
         { name, url: seo.localizedUrl(ctx.base, lang, '/') },
@@ -166,7 +169,7 @@ function languageRouter(lang) {
         ]
       });
       res.set('Cache-Control', 'public, max-age=120');
-      res.send(render('products', { ...ctx, content, services: withSlugs(services), groups, hasProducts: products.length > 0, categories: CATEGORIES, seo: page }));
+      res.send(render('products', { ...ctx, content, services: withSlugs(services), groups, hasProducts: products.length > 0, categories, seo: page }));
     } catch (err) { next(err); }
   });
 
@@ -182,8 +185,9 @@ function languageRouter(lang) {
       const name = pick(content.company_name, lang);
       const ptitle = titleOf(product, lang);
       const pdesc = descOf(product, lang);
-      const cat = category(product.category);
-      const related = decorate((await store.listProductsSafe({ activeOnly: true })).filter(p => p.id !== product.id).slice(0, 3));
+      const categories = await catalog.loadCategories();
+      const cat = catalog.categoryOf(categories, product.category);
+      const related = decorate((await store.listProductsSafe({ activeOnly: true })).filter(p => p.id !== product.id).slice(0, 3), categories);
       const crumbs = [
         { name, url: seo.localizedUrl(ctx.base, lang, '/') },
         { name: isAm ? 'የሰነድ ቅጾች' : 'Templates', url: seo.localizedUrl(ctx.base, lang, '/products') },
@@ -239,7 +243,7 @@ function languageRouter(lang) {
         ]
       });
       res.set('Cache-Control', 'public, max-age=120');
-      res.send(render('service', { ...ctx, content, services: list, service, process, whyUs, products: decorate(products.slice(0, 3)), seo: page }));
+      res.send(render('service', { ...ctx, content, services: list, service, process, whyUs, products: decorate(products.slice(0, 3), await catalog.loadCategories()), seo: page }));
     } catch (err) { next(err); }
   });
 

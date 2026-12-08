@@ -483,3 +483,7 @@ a.cs-card:hover{ transform:translateY(-3px); box-shadow:0 14px 30px -18px rgba(2
   .about-figure.has-photo img{ display:block; width:100%; height:auto; max-height:600px; object-fit:cover; }
   .about-figure.is-empty{ aspect-ratio:4/3; }
 }
+
+/* Long words and web addresses in descriptions wrap inside their box instead of running out of it */
+.rich, .pd-main, .prod-card, .svc-card, .cs-card, .cs, .note-box, .buy-box, .call-type .d, .call-cat .d{ overflow-wrap:anywhere; word-break:break-word; }
+.prod-card p, .prod-body p{ overflow-wrap:anywhere; }

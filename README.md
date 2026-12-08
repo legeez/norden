@@ -233,3 +233,7 @@ Run `migrations/005_page_builder.sql` once in the Supabase SQL Editor. Until you
 **Hero banner:** in **Admin → Pages → Home page → Hero banner → Edit the heading, buttons and picture** you can change the small line, the heading, the text, both buttons (text and link, in English and Amharic) and what shows on the right: the sample BOQ card, your own picture (upload one and add a description for Google), or nothing. Clear a button's text to remove that button. The form starts with the texts from Site Content; once you save it, the hero shows what you saved there.
 
 **Company profile photo:** on desktop and tablet the photo keeps its own shape (the whole picture is shown, nothing cut off on the sides) and sits level with the list of strengths. On phones it is unchanged. Very tall photos are limited in height so the section stays tidy.
+
+**Product categories:** run `migrations/006_product_categories.sql` once in the Supabase SQL Editor (until then the website keeps its four built-in categories). Then in **Admin → Product Categories** you can add your own categories, rename them (English and Amharic), edit their short description and drag them into the order you want. The category list in **Products & Files** and the groups on the Templates page follow it. Deleting a category moves its files to *Other Documents*, which always stays.
+
+**Long descriptions:** long words and web addresses in descriptions now wrap inside their box on every page, including phones.
