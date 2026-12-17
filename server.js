@@ -4,11 +4,13 @@ const session = require('express-session');
 const path = require('path');
 const SupabaseSessionStore = require('./lib/sessionStore');
 const bodyParser = require('./lib/bodyParser');
+const security = require('./lib/security');
 
 const publicRoutes = require('./routes/public');
 const adminRoutes = require('./routes/admin');
 const checkoutRoutes = require('./routes/checkout');
 const callRoutes = require('./routes/calls');
+const quoteRoutes = require('./routes/quotes');
 
 const app = express();
 
@@ -16,13 +18,10 @@ const app = express();
 app.set('trust proxy', true);
 app.disable('x-powered-by');
 
-// Light security headers + keep private areas out of search engines.
+// Security headers on every response, and keep private areas out of search engines.
 app.use((req, res, next) => {
-  res.set('X-Content-Type-Options', 'nosniff');
-  res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.set('X-Frame-Options', 'SAMEORIGIN');
-  if (/^\/(admin|checkout|download|chapa|call\/(book|slots|return))(\/|$)/.test(req.path)) res.set('X-Robots-Tag', 'noindex, nofollow');
-  next();
+  if (/^\/(admin|checkout|download|chapa|call\/(book|slots|return)|quote\/(submit|thanks))(\/|$)/.test(req.path)) res.set('X-Robots-Tag', 'noindex, nofollow');
+  security.securityHeaders(req, res, next);
 });
 
 // No `app.set('view engine', ...)` here on purpose — every route renders
@@ -42,17 +41,33 @@ if (typeof __dirname !== 'undefined') {
 
 const SESSION_MAX_AGE = 1000 * 60 * 60 * 8; // 8 hours
 
-app.use(session({
-  store: new SupabaseSessionStore({ ttlMs: SESSION_MAX_AGE }),
-  secret: process.env.SESSION_SECRET || 'change-this-secret-in-.env',
-  resave: false,
-  saveUninitialized: false,
-  cookie: { maxAge: SESSION_MAX_AGE }
-}));
+// The session middleware is built on the first request, not when the file loads: on
+// Cloudflare the secrets (SESSION_SECRET, ADMIN_PASSWORD) only exist once a request is
+// being handled. If no secret exists at all, nobody can log in to the admin.
+const sessionStore = new SupabaseSessionStore({ ttlMs: SESSION_MAX_AGE });
+let sessionMiddleware = null, sessionKey = '';
+app.use((req, res, next) => {
+  const { secret } = security.sessionSecret();
+  if (!secret) {
+    req.sessionConfigured = false;
+    req.session = { destroy: cb => cb && cb(), regenerate: cb => cb && cb(), save: cb => cb && cb() };
+    return next();
+  }
+  if (!sessionMiddleware || sessionKey !== secret) {
+    sessionKey = secret;
+    sessionMiddleware = session({
+      store: sessionStore, secret, resave: false, saveUninitialized: false,
+      cookie: { maxAge: SESSION_MAX_AGE, httpOnly: true, sameSite: 'lax', secure: 'auto' }
+    });
+  }
+  req.sessionConfigured = true;
+  sessionMiddleware(req, res, next);
+});
 
 app.use('/', publicRoutes);
 app.use('/', checkoutRoutes);
 app.use('/', callRoutes);
+app.use('/', quoteRoutes);
 app.use('/admin', adminRoutes);
 
 // Friendly, branded 404 (marked noindex so it never gets listed in Google).

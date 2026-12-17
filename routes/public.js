@@ -92,7 +92,7 @@ function languageRouter(lang) {
       res.send(render('index', {
         ...ctx, content, services: withSlugs(services), aboutFeatures, whyUs, process, gallery,
         products: decorate(products.slice(0, 6), categories), categories, seo: page,
-        callInfo: calls.homeSummary(callSettings.s, callSettings.ready, callCats),
+        callInfo: calls.homeSummary(callSettings.s, callSettings.ready, callCats), flash: '',
         sections: builder.decorate(sectionRows, lang)
       }));
     } catch (err) { next(err); }
@@ -122,8 +122,9 @@ function languageRouter(lang) {
         description: seo.seoText(pageRow, lang, 'desc', autoDesc),
         ld: [seo.breadcrumbLd(crumbs)]
       });
-      res.set('Cache-Control', 'public, max-age=120');
+      res.set('Cache-Control', slug === 'quote' ? 'no-store' : 'public, max-age=120');
       res.send(render('page', {
+        flash: slug === 'quote' ? String(req.query.error || '') : '',
         ...ctx, content, services: withSlugs(services), aboutFeatures, whyUs, process, gallery,
         products: decorate(products.slice(0, 6), categories), categories, seo: page, page: pageRow,
         callInfo: calls.homeSummary(callSettings.s, callSettings.ready, callCats),
@@ -227,7 +228,10 @@ function languageRouter(lang) {
       const ctx = pageContext(req, lang, '/services/' + service.slug);
       const name = pick(content.company_name, lang);
       const stitle = titleOf(service, lang);
-      const sdesc = descOf(service, lang);
+      // The meta description comes from the service's own text when you wrote some.
+      const sc = service.content || {};
+      const detail = (lang === 'am' && sc.details_am) ? sc.details_am : sc.details_en;
+      const sdesc = seo.clip(String(detail || '').split(/\n\s*\n/)[0].trim(), 160) || descOf(service, lang);
       const crumbs = [
         { name, url: seo.localizedUrl(ctx.base, lang, '/') },
         { name: isAm ? 'አገልግሎቶች' : 'Services', url: seo.localizedUrl(ctx.base, lang, '/services') },
@@ -266,6 +270,8 @@ root.get('/robots.txt', (req, res) => {
     'Disallow: /call/book',
     'Disallow: /call/slots',
     'Disallow: /call/return',
+    'Disallow: /quote/submit',
+    'Disallow: /quote/thanks',
     '',
     `Sitemap: ${base}/sitemap.xml`,
     ''

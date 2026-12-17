@@ -12,6 +12,8 @@ const calls = require('../lib/calls');
 const chapa = require('../lib/chapa');
 const menu = require('../lib/menu');
 const builder = require('../lib/pages');
+const quotes = require('../lib/quotes');
+const security = require('../lib/security');
 const notify = require('../lib/notify');
 
 const upload = multer({
@@ -40,22 +42,36 @@ const productUpload = multer({
 }).fields([{ name: 'image_file', maxCount: 1 }, { name: 'product_file', maxCount: 1 }]);
 
 // ---------- Login ----------
+// Every admin form must come from your own admin pages (stops other websites from posting as you).
+router.use(security.sameOriginOnly);
+
 router.get('/login', (req, res) => {
   if (req.session.isAdmin) return res.redirect('/admin');
-  res.send(render('admin/login', { error: null }));
+  res.send(render('admin/login', { error: req.sessionConfigured ? null : 'The admin login is not set up yet. Add the ADMIN_PASSWORD secret to your website settings.' }));
 });
 
-router.post('/login', (req, res) => {
-  const { password } = req.body;
-  if (password && password === process.env.ADMIN_PASSWORD) {
-    req.session.isAdmin = true;
-    return res.redirect('/admin');
-  }
-  res.send(render('admin/login', { error: 'Incorrect password.' }));
+router.post('/login', async (req, res, next) => {
+  try {
+    if (!req.sessionConfigured) return res.status(503).send(render('admin/login', { error: 'The admin login is not set up yet. Add the ADMIN_PASSWORD secret to your website settings.' }));
+    if (await security.isLocked(req)) return res.status(429).send(render('admin/login', { error: 'Too many wrong passwords. Please wait 15 minutes and try again.' }));
+    const password = String((req.body || {}).password || '');
+    const expected = process.env.ADMIN_PASSWORD || '';
+    if (password && expected && security.safeEqual(password, expected)) {
+      await security.recordAttempt(req, true);
+      // A fresh session id at login, so an id planted earlier is worthless.
+      return req.session.regenerate(err => {
+        if (err) return next(err);
+        req.session.isAdmin = true;
+        req.session.save(e => (e ? next(e) : res.redirect('/admin')));
+      });
+    }
+    await security.recordAttempt(req, false);
+    res.status(401).send(render('admin/login', { error: 'Incorrect password.' }));
+  } catch (err) { next(err); }
 });
 
 router.post('/logout', (req, res) => {
-  req.session.destroy(() => res.redirect('/admin/login'));
+  req.session.destroy(() => { res.clearCookie('connect.sid'); res.redirect('/admin/login'); });
 });
 
 router.use(requireAdmin); // everything below requires login
@@ -66,7 +82,8 @@ router.get('/', async (req, res, next) => {
     const stats = await store.getStats();
     const cs = await calls.getSettingsSafe();
     const newCalls = cs.ready && calls.flag(cs.s.notify_admin) ? await calls.countNewSafe() : 0;
-    res.send(render('admin/dashboard', { ...stats, newCalls }));
+    const newQuotes = await quotes.countNewSafe();
+    res.send(render('admin/dashboard', { ...stats, newCalls, newQuotes }));
   } catch (err) { next(err); }
 });
 
@@ -102,6 +119,23 @@ router.post('/content', upload.single('about_image_file'), async (req, res, next
 
 // ---------- Services (with prices used at checkout) ----------
 // Google title / description typed in the admin panel (all optional)
+// The extra text of a service page: about, what you get, turnaround and questions.
+function serviceContent(body) {
+  const cut = (k, n) => String(body[k] || '').trim().slice(0, n);
+  const out = {};
+  ['en', 'am'].forEach(l => {
+    const d = cut('sc_details_' + l, 4000), g = cut('sc_deliver_' + l, 1500), t = cut('sc_turn_' + l, 120);
+    if (d) out['details_' + l] = d; if (g) out['deliver_' + l] = g; if (t) out['turn_' + l] = t;
+  });
+  const faq = [];
+  for (let i = 1; i <= 4; i++) {
+    const q = cut('sc_q' + i + '_en', 200), a = cut('sc_a' + i + '_en', 1200);
+    if (q && a) faq.push({ q_en: q, a_en: a, q_am: cut('sc_q' + i + '_am', 200), a_am: cut('sc_a' + i + '_am', 1200) });
+  }
+  if (faq.length) out.faq = faq;
+  return out;
+}
+
 function seoFields(body) {
   const out = {};
   ['seo_title_en', 'seo_title_am', 'seo_desc_en', 'seo_desc_am', 'image_alt_en', 'image_alt_am'].forEach(k => {
@@ -121,7 +155,7 @@ router.post('/services', upload.single('image_file'), async (req, res, next) => 
   try {
     const { title_en, title_am, desc_en, desc_am, price, currency } = req.body;
     const image = req.file ? await uploadImage(req.file, 'services') : '';
-    await store.createService({ title_en, title_am, desc_en, desc_am, price: Number(price) || 0, currency, image, ...seoFields(req.body) });
+    await store.createService({ title_en, title_am, desc_en, desc_am, price: Number(price) || 0, currency, image, ...seoFields(req.body), content: serviceContent(req.body) });
     res.redirect('/admin/services');
   } catch (err) { next(err); }
 });
@@ -135,7 +169,8 @@ router.post('/services/:id/update', upload.single('image_file'), async (req, res
       currency: currency || 'ETB',
       order: Number(order) || undefined,
       active: req.body.active === 'on',
-      ...seoFields(req.body)
+      ...seoFields(req.body),
+      content: serviceContent(req.body)
     };
     if (req.file) fields.image = await uploadImage(req.file, 'services');
     await store.updateService(Number(req.params.id), fields);
@@ -239,6 +274,7 @@ function explainError(err) {
 
 function checkProductFile(f) {
   if (!f) return '';
+  if (files.isAllowedUpload(f) && !security.fileMatchesExt(files.resolveExt(f), f.buffer)) return 'The content of that file does not match its type. Please save it again from Excel, Word or your PDF program and upload it once more.';
   if (files.isAllowedUpload(f)) return '';
   return `That file type is not allowed. Use Excel, Word, PDF or ZIP. (Received name: "${f.originalname || 'none'}", type: "${f.mimetype || 'none'}")`;
 }
@@ -413,6 +449,20 @@ router.post('/payments/remove', async (req, res, next) => {
   try { await chapa.removeSecretKey(); res.redirect('/admin/payments?saved=1'); } catch (err) { next(err); }
 });
 
+// ---------- Quote requests ----------
+router.get('/quotes', async (req, res, next) => {
+  try {
+    const showAll = req.query.show === 'all';
+    let items = [], ready = true;
+    try { items = await quotes.list({ showAll }); } catch (e) { ready = false; }
+    items = items.map(q => ({ ...q, tel: calls.telHref(q.phone) || ('tel:' + q.phone), wa: calls.waHref(q.phone, '') }));
+    res.send(render('admin/quotes', { items, ready, showAll, saved: req.query.saved === '1' }));
+  } catch (err) { next(err); }
+});
+router.post('/quotes/:id/update', async (req, res, next) => {
+  try { await quotes.update(Number(req.params.id), req.body.status, req.body.admin_note); res.redirect('/admin/quotes?saved=1'); } catch (err) { next(err); }
+});
+
 // ---------- Product categories ----------
 router.get('/product-categories', async (req, res, next) => {
   try {
@@ -460,7 +510,7 @@ async function linkOptions() {
   const groups = [
     { group: 'Website pages', items: [
       { v: '/', l: 'Home page' }, { v: '/company', l: 'Company page' }, { v: '/services', l: 'Services page' }, { v: '/process', l: 'How we work page' },
-      { v: '/projects', l: 'Projects page' }, { v: '/contact', l: 'Contact page' }, { v: '/products', l: 'Templates page (all downloads)' }, { v: '/call', l: 'Book a Call page' }
+      { v: '/projects', l: 'Projects page' }, { v: '/contact', l: 'Contact page' }, { v: '/quote', l: 'Request a quote page' }, { v: '/products', l: 'Templates page (all downloads)' }, { v: '/call', l: 'Book a Call page' }
     ].concat(customPages.filter(p => p.active && !builder.SYSTEM_PAGES[p.slug]).map(p => ({ v: '/p/' + p.slug, l: p.title_en }))) },
     { group: 'Scroll to a part of the home page', items: homeLinks }
   ];

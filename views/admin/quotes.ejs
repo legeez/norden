@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quote Requests — Norden Admin</title>
+<link rel="stylesheet" href="/css/fonts.css">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+<div class="admin-shell">
+  <%- include('_sidebar', { active: 'quotes' }) %>
+  <div class="admin-main">
+    <h1>Quote Requests</h1>
+    <p class="admin-sub">Requests sent from the &ldquo;Request a quote&rdquo; form on your website. You also get each one by Telegram or email if you switched that on in <a href="/admin/call-settings" style="text-decoration:underline;">Call Settings</a>.</p>
+
+    <% if (!ready) { %><div class="error">The quote table does not exist yet. Run <code>migrations/007_quote_requests.sql</code> in the Supabase SQL Editor. Until then requests are only sent to you by Telegram or email and are not listed here.</div><% } %>
+    <% if (saved) { %><div class="notice">Saved.</div><% } %>
+
+    <div class="tabs">
+      <a href="/admin/quotes" class="<%= showAll ? '' : 'active' %>">Open requests</a>
+      <a href="/admin/quotes?show=all" class="<%= showAll ? 'active' : '' %>">All requests</a>
+      <a href="/quote" target="_blank" rel="noopener">View the form &rarr;</a>
+    </div>
+
+    <div class="card">
+      <% if (!items.length) { %>
+        <p class="hint" style="margin:0;">No requests yet.</p>
+      <% } else { %>
+      <table>
+        <tr><th>Received</th><th>Customer</th><th>Request</th><th>Status</th></tr>
+        <% items.forEach(function(q){ %>
+        <tr>
+          <td><%= new Date(q.created_at).toLocaleString() %><br><span class="hint" style="margin:0;">Q-<%= q.id %></span></td>
+          <td>
+            <strong><%= q.name %></strong><br>
+            <span class="hint" style="margin:0;"><%= q.phone %><% if (q.email) { %> · <%= q.email %><% } %></span><br>
+            <a href="<%= q.tel %>" class="hint" style="margin:0;text-decoration:underline;">Call</a>
+            <% if (q.wa) { %> · <a href="<%= q.wa %>" target="_blank" rel="noopener" class="hint" style="margin:0;text-decoration:underline;">WhatsApp</a><% } %>
+            <% if (q.email) { %> · <a href="mailto:<%= q.email %>" class="hint" style="margin:0;text-decoration:underline;">Email</a><% } %>
+          </td>
+          <td style="max-width:360px;">
+            <% if (q.service) { %><strong><%= q.service %></strong><br><% } %>
+            <span style="white-space:pre-line; overflow-wrap:anywhere;"><%= q.message %></span><br>
+            <span class="hint" style="margin:6px 0 0;">Prefers: <%= q.contact_pref %></span>
+          </td>
+          <td>
+            <form method="POST" action="/admin/quotes/<%= q.id %>/update">
+              <select name="status" style="margin-bottom:8px;">
+                <% ['new','contacted','won','closed'].forEach(function(s){ %><option value="<%= s %>" <%= q.status === s ? 'selected' : '' %>><%= s.charAt(0).toUpperCase() + s.slice(1) %></option><% }) %>
+              </select>
+              <input type="text" name="admin_note" value="<%= q.admin_note %>" placeholder="Private note" style="margin-bottom:8px;">
+              <button type="submit" class="btn btn-outline">Save</button>
+            </form>
+          </td>
+        </tr>
+        <% }) %>
+      </table>
+      <% } %>
+    </div>
+  </div>
+</div>
+</body>
+</html>

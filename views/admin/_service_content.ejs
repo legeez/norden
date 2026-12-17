@@ -1,0 +1,28 @@
+<%
+  var c = (item && item.content) || {};
+  var faq = c.faq || [];
+  var filled = !!(c.details_en || c.deliver_en || c.turn_en || faq.length);
+%>
+<details class="seo-box" <%= filled ? 'open' : '' %>>
+  <summary>Service page content <span class="opt">optional, helps customers and Google</span></summary>
+  <p class="seo-help">The more clearly a service page explains what you do for the customer, the better it ranks and the more visitors trust it. Write in your own words: what the service is, what the customer receives, and how long it takes. Leave a part empty to leave it out of the page.</p>
+  <div class="lang-col">
+    <div><label>About this service (English)</label><textarea name="sc_details_en" rows="6" maxlength="4000" placeholder="Two or three short paragraphs. Leave an empty line between paragraphs."><%= c.details_en || '' %></textarea></div>
+    <div><label>About this service (Amharic)</label><textarea name="sc_details_am" rows="6" maxlength="4000"><%= c.details_am || '' %></textarea></div>
+  </div>
+  <div class="lang-col">
+    <div><label>What the customer gets (English)</label><textarea name="sc_deliver_en" rows="5" maxlength="1500" placeholder="One item per line, for example:&#10;Priced bill of quantities in Excel&#10;Summary of quantities by trade"><%= c.deliver_en || '' %></textarea></div>
+    <div><label>What the customer gets (Amharic)</label><textarea name="sc_deliver_am" rows="5" maxlength="1500"><%= c.deliver_am || '' %></textarea></div>
+  </div>
+  <div class="lang-col">
+    <div><label>Usual time needed (English)</label><input type="text" name="sc_turn_en" maxlength="120" value="<%= c.turn_en || '' %>" placeholder="e.g. 3 to 5 working days"></div>
+    <div><label>Usual time needed (Amharic)</label><input type="text" name="sc_turn_am" maxlength="120" value="<%= c.turn_am || '' %>"></div>
+  </div>
+  <p class="seo-help" style="margin-top:4px;"><strong>Questions and answers</strong> (up to 4). A question needs an English answer to be shown.</p>
+  <% for (var i = 1; i <= 4; i++) { var f = faq[i - 1] || {}; %>
+  <div class="lang-col">
+    <div><label>Question <%= i %> (English)</label><input type="text" name="sc_q<%= i %>_en" maxlength="200" value="<%= f.q_en || '' %>"><label>Answer <%= i %> (English)</label><textarea name="sc_a<%= i %>_en" rows="3" maxlength="1200"><%= f.a_en || '' %></textarea></div>
+    <div><label>Question <%= i %> (Amharic)</label><input type="text" name="sc_q<%= i %>_am" maxlength="200" value="<%= f.q_am || '' %>"><label>Answer <%= i %> (Amharic)</label><textarea name="sc_a<%= i %>_am" rows="3" maxlength="1200"><%= f.a_am || '' %></textarea></div>
+  </div>
+  <% } %>
+</details>

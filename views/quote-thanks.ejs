@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="<%= lang %>" class="<%= lang === 'am' ? 'lang-am' : '' %>">
+<head>
+<%- include('partials/_head', { seo: seo, lang: lang }) %>
+</head>
+<body>
+<%- include('partials/_header', { lang: lang, prefix: prefix, home: home, enUrl: enUrl, amUrl: amUrl, content: content }) %>
+<main id="main">
+<section class="page-hero">
+  <div class="wrap">
+    <h1 data-en>Thank you</h1><h1 data-am>እናመሰግናለን</h1>
+    <p class="lead" data-en>We have received your request.</p><p class="lead" data-am>ጥያቄዎ ደርሶናል።</p>
+  </div>
+</section>
+<section class="band">
+  <div class="wrap">
+    <div class="note-box" style="margin-top:0;">
+      <span data-en>We will contact you as soon as we can. Our working hours are <%= content.contact_hours.en %>.</span>
+      <span data-am>በተቻለ ፍጥነት እናገኝዎታለን። የስራ ሰዓታችን፦ <%= content.contact_hours.am || content.contact_hours.en %>።</span>
+    </div>
+    <% if (ref) { %><p class="form-note" style="text-align:left;"><span data-en>Your reference</span><span data-am>ማመሳከሪያዎ</span>: <strong><%= ref %></strong></p><% } %>
+    <p style="margin-top:22px; display:flex; gap:12px; flex-wrap:wrap;">
+      <a class="btn btn-primary" href="<%= home %>"><span data-en>Back to home</span><span data-am>ወደ መነሻ</span></a>
+      <a class="btn btn-outline" href="<%= prefix %>/call"><span data-en>Book a call</span><span data-am>ጥሪ ያስይዙ</span></a>
+    </p>
+  </div>
+</section>
+</main>
+<%- include('partials/_footer', { lang: lang, prefix: prefix, home: home, content: content, services: services }) %>
+</body>
+</html>

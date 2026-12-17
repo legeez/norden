@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dashboard — Norden Admin</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/admin.css">
 </head>
 <body>
@@ -17,6 +17,13 @@
     <div class="notice" style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:center;">
       <span><strong><%= newCalls %></strong> new paid call<%= newCalls === 1 ? '' : 's' %> waiting.</span>
       <a href="/admin/calls" class="btn btn-primary">Open Calls</a>
+    </div>
+    <% } %>
+
+    <% if (newQuotes > 0) { %>
+    <div class="notice" style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:center;">
+      <span><strong><%= newQuotes %></strong> new quote request<%= newQuotes === 1 ? '' : 's' %> waiting.</span>
+      <a href="/admin/quotes" class="btn btn-primary">Open Quote Requests</a>
     </div>
     <% } %>
 

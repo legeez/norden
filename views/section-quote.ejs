@@ -1,0 +1,62 @@
+<%
+  var f = flash || '';
+  var msgs = {
+    missing: ['Please fill in your name, phone number and a short description of your project.', 'እባክዎ ስምዎን፣ ስልክ ቁጥርዎን እና የፕሮጀክትዎን አጭር መግለጫ ይሙሉ።'],
+    phone: ['Please check your phone number.', 'እባክዎ ስልክ ቁጥርዎን ያረጋግጡ።'],
+    email: ['Please enter a valid email address (needed if you want us to answer by email).', 'እባክዎ ትክክለኛ ኢሜይል ያስገቡ (በኢሜይል እንድንመልስ ከፈለጉ ያስፈልጋል)።'],
+    short: ['Please tell us a little more about your project (at least a sentence).', 'እባክዎ ስለ ፕሮጀክትዎ ትንሽ ተጨማሪ ይንገሩን።'],
+    many: ['You have sent several requests in the last hour. We have them and will contact you soon.', 'በአንድ ሰዓት ውስጥ ብዙ ጥያቄዎችን ልከዋል። ደርሰውናል፣ በቅርቡ እናገኝዎታለን።'],
+    unavailable: ['We could not send your request right now. Please call or email us instead.', 'ጥያቄዎን አሁን መላክ አልተቻለም። እባክዎ በስልክ ወይም በኢሜይል ያግኙን።']
+  };
+%>
+<section class="quote-section" id="quote">
+  <div class="wrap quote-grid">
+    <div class="quote-intro">
+      <div class="eyebrow"><span data-en>FREE QUOTE</span><span data-am>ነጻ ዋጋ</span></div>
+      <h2 data-en>Tell us about your project</h2><h2 data-am>ስለ ፕሮጀክትዎ ይንገሩን</h2>
+      <p class="lead" data-en>Send us a few details and we will come back to you with a price.</p>
+      <p class="lead" data-am>ጥቂት ዝርዝሮችን ይላኩልን፣ በዋጋ እንመልስልዎታለን።</p>
+      <ul class="quote-help">
+        <li><span data-en>What you want built or priced</span><span data-am>ምን መገንባት ወይም መተመን እንደሚፈልጉ</span></li>
+        <li><span data-en>Where the site is and when you need it</span><span data-am>ቦታው የት እንደሆነ እና መቼ እንደሚፈልጉ</span></li>
+        <li><span data-en>Drawings can be sent later by email or Telegram</span><span data-am>ንድፎችን በኋላ በኢሜይል ወይም በቴሌግራም መላክ ይችላሉ</span></li>
+      </ul>
+      <p class="quote-or">
+        <span data-en>Prefer to talk? Call <a href="tel:<%= content.contact_phone.en.replace(/[^+\d]/g, '') %>"><%= content.contact_phone.en %></a> or write to <a href="mailto:<%= content.contact_email.en %>"><%= content.contact_email.en %></a>.</span>
+        <span data-am>መደወል ይመርጣሉ? <a href="tel:<%= content.contact_phone.en.replace(/[^+\d]/g, '') %>"><%= content.contact_phone.en %></a> ይደውሉ ወይም ወደ <a href="mailto:<%= content.contact_email.en %>"><%= content.contact_email.en %></a> ይጻፉ።</span>
+      </p>
+    </div>
+
+    <form class="quote-form" id="quote-form" method="POST" action="/quote/submit">
+      <input type="hidden" name="lang" value="<%= lang %>">
+      <input type="hidden" name="t" value="<%= Date.now() %>">
+      <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <% if (f && msgs[f]) { %><div class="call-error" role="alert"><span data-en><%= msgs[f][0] %></span><span data-am><%= msgs[f][1] %></span></div><% } %>
+      <div class="qf-row">
+        <div class="field"><label for="q-name"><span data-en>Your name</span><span data-am>ስምዎ</span></label><input id="q-name" type="text" name="name" autocomplete="name" required maxlength="80"></div>
+        <div class="field"><label for="q-phone"><span data-en>Phone</span><span data-am>ስልክ</span></label><input id="q-phone" type="tel" name="phone" autocomplete="tel" inputmode="tel" required maxlength="25"></div>
+      </div>
+      <div class="qf-row">
+        <div class="field"><label for="q-email"><span data-en>Email (optional)</span><span data-am>ኢሜይል (አማራጭ)</span></label><input id="q-email" type="email" name="email" autocomplete="email" inputmode="email" maxlength="120"></div>
+        <div class="field"><label for="q-pref"><span data-en>How should we reply?</span><span data-am>እንዴት እንመልስልዎ?</span></label>
+          <select id="q-pref" name="contact_pref">
+            <option value="phone" data-en>Phone call</option><option value="phone" data-am>የስልክ ጥሪ</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="email" data-en>Email</option><option value="email" data-am>ኢሜይል</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label for="q-service"><span data-en>What do you need?</span><span data-am>ምን ያስፈልግዎታል?</span></label>
+        <select id="q-service" name="service">
+          <option value="" data-en>Not sure yet</option><option value="" data-am>ገና አልወሰንኩም</option>
+          <% services.forEach(function(s){ %>
+          <option value="<%= s.title_en %>" data-en><%= s.title_en %></option><option value="<%= s.title_en %>" data-am><%= s.title_am || s.title_en %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="field"><label for="q-msg"><span data-en>About your project</span><span data-am>ስለ ፕሮጀክትዎ</span></label><textarea id="q-msg" name="message" rows="5" required minlength="10" maxlength="2000"></textarea></div>
+      <button type="submit" class="btn btn-primary"><span data-en>Send my request</span><span data-am>ጥያቄዬን ላክ</span></button>
+      <p class="form-note" style="text-align:left;"><span data-en>We use your details only to reply to your request.</span><span data-am>መረጃዎን ለጥያቄዎ ምላሽ ለመስጠት ብቻ እንጠቀምበታለን።</span></p>
+    </form>
+  </div>
+</section>

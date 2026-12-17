@@ -487,3 +487,25 @@ a.cs-card:hover{ transform:translateY(-3px); box-shadow:0 14px 30px -18px rgba(2
 /* Long words and web addresses in descriptions wrap inside their box instead of running out of it */
 .rich, .pd-main, .prod-card, .svc-card, .cs-card, .cs, .note-box, .buy-box, .call-type .d, .call-cat .d{ overflow-wrap:anywhere; word-break:break-word; }
 .prod-card p, .prod-body p{ overflow-wrap:anywhere; }
+
+/* ---------- Request a quote form ---------- */
+.quote-section{ padding:clamp(56px, 8vw, 96px) 0; background:var(--paper-2); }
+.quote-grid{ display:grid; grid-template-columns:0.85fr 1.15fr; gap:clamp(28px, 5vw, 64px); align-items:start; }
+.quote-intro h2{ font-family:var(--font-display); font-size:clamp(28px, 3.6vw, 42px); text-transform:uppercase; line-height:1.1; margin:6px 0 14px; }
+html.lang-am .quote-intro h2{ font-family:var(--font-am); text-transform:none; line-height:1.25; }
+.quote-help{ list-style:none; margin:20px 0; padding:0; display:grid; gap:10px; }
+.quote-help li{ position:relative; padding-left:28px; color:var(--ink); line-height:1.5; }
+.quote-help li::before{ content:''; position:absolute; left:0; top:3px; width:18px; height:18px; border-radius:50%; background:var(--orange); }
+.quote-help li::after{ content:''; position:absolute; left:6px; top:6px; width:4px; height:8px; border:solid var(--ink); border-width:0 2px 2px 0; transform:rotate(45deg); }
+.quote-or{ color:var(--steel); font-size:15px; line-height:1.6; }
+.quote-or a{ color:var(--ink); text-decoration:underline; }
+.quote-form{ background:var(--white); border:1px solid var(--line-dark); border-radius:8px; padding:clamp(20px, 3vw, 32px); box-shadow:0 24px 50px -32px rgba(27,27,31,0.35); overflow-wrap:anywhere; }
+.qf-row{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.quote-form textarea{ min-height:130px; }
+@media (max-width: 860px){ .quote-grid{ grid-template-columns:1fr; } .qf-row{ grid-template-columns:1fr; gap:0; } .quote-form .btn{ width:100%; } }
+.quote-form .field{ margin-bottom:16px; }
+.quote-form .qf-row .field{ margin-bottom:16px; }
+
+/* Paragraph spacing inside page descriptions */
+.pd-main .rich p{ margin:0 0 14px; }
+.pd-main .rich p:last-child{ margin-bottom:0; }

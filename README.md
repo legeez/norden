@@ -237,3 +237,23 @@ Run `migrations/005_page_builder.sql` once in the Supabase SQL Editor. Until you
 **Product categories:** run `migrations/006_product_categories.sql` once in the Supabase SQL Editor (until then the website keeps its four built-in categories). Then in **Admin → Product Categories** you can add your own categories, rename them (English and Amharic), edit their short description and drag them into the order you want. The category list in **Products & Files** and the groups on the Templates page follow it. Deleting a category moves its files to *Other Documents*, which always stays.
 
 **Long descriptions:** long words and web addresses in descriptions now wrap inside their box on every page, including phones.
+
+**Request a quote:** run `migrations/007_quote_requests.sql` once in the Supabase SQL Editor. The orange *Request a Quote* button, the hero button and the Contact section now open the `/quote` page, where visitors describe their project (name, phone, optional email, how to reply, the service, details). Each request is saved in **Admin → Quote Requests** (with Call, WhatsApp and Email shortcuts, a status and a private note) and sent to you by Telegram or email using the switches in **Call Settings**. It is protected against spam (a hidden field, a minimum time, and at most 3 requests per phone number per hour). If the table is not created yet, requests are still sent to you by Telegram or email and nothing is lost. You can also add the *Request a quote form* section to any page in **Admin → Pages**. Menus saved before this still point the orange button at Services: press **Open pages instead** on the Menus page, or change the button's link to *Request a quote page*.
+
+## Admin security
+
+- **Login protection:** after 5 wrong passwords from the same address the admin login is blocked for 15 minutes (even with the right password). Run `migrations/008_login_attempts.sql` once in the Supabase SQL Editor so this works across all server instances; without it, it only works inside one instance. Addresses are stored as one-way hashes, never as plain addresses.
+- **Session secret:** the session cookie is now signed with `SESSION_SECRET` (at least 16 random characters) read when each request arrives. If it is missing or short, a secret is derived from `ADMIN_PASSWORD`; if neither exists nobody can log in. Please set both as secrets: `npx wrangler secret put SESSION_SECRET` and `npx wrangler secret put ADMIN_PASSWORD`. After you set or change it, you will be logged out once.
+- **Cookie:** HttpOnly, SameSite=Lax and Secure on https. A new session id is created at every login and the cookie is removed at logout.
+- **Forms:** every admin form must come from your own admin pages; a form posted from another website is refused. Admin pages are never cached.
+- **Headers:** Content-Security-Policy, Strict-Transport-Security (https), Permissions-Policy and Cross-Origin-Opener-Policy on every page, in addition to the existing ones.
+- **Uploads:** images and files are checked by their real content (PNG, JPG, WEBP, GIF; Excel, Word, PDF, ZIP). A script renamed to `.png` or `.xlsx` is refused. SVG images are not accepted.
+
+## Speed: fonts and photos
+
+- **Fonts are hosted on your own website** (`/fonts/`, styles in `/css/fonts.css`). Nothing is requested from Google any more, which is faster and keeps visitors' data private. The English pages download about 117 KB of fonts; the Amharic font (about 198 KB) is downloaded only on Amharic pages. The font licences (SIL Open Font License) are in `/fonts/LICENSE-*.txt`.
+- **Photos are made smaller before they are uploaded.** In the admin, any JPG, PNG or WEBP photo over 250 KB is scaled down to at most 1600 pixels on its longest side and saved as WEBP in your browser, then uploaded. A 17 MB photo becomes about 400 KB. This also removes the 5 MB upload limit problem for big phone photos. Small files and GIFs are uploaded unchanged. Photos you uploaded earlier stay as they are: upload the important ones again (hero, company photo, project photos) to shrink them.
+
+## Service page content
+
+Run `migrations/009_service_content.sql` once in the Supabase SQL Editor (until then the service pages stay as they are). In **Admin → Services & Prices**, every service now has a **Service page content** box where you can write, in English and Amharic: *About this service* (a few short paragraphs), *What the customer gets* (one item per line), *Usual time needed* and up to four *Questions and answers*. Each part is optional and only appears on the page when you fill it in. The first paragraph also becomes the Google description of the page (unless you typed a Google description yourself), so every service page has its own text instead of the same wording as the others.
